@@ -1,0 +1,48 @@
+FROM nvidia/cuda:12.8.0-base-ubuntu22.04
+
+WORKDIR /app
+
+# Install Python and system dependencies
+RUN apt-get update && apt-get install -y \
+    python3.11 \
+    python3.11-dev \
+    python3-pip \
+    build-essential \
+    git \
+    wget \
+    libsndfile1 \
+    espeak-ng \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set Python 3.11 as default
+RUN update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 1
+RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.11 1
+
+# Install PyTorch 2.7.1 with CUDA 12.8 support (required for RTX 5080)
+# Using the exact versions that work with RTX 5080
+RUN pip install --no-cache-dir \
+    torch==2.7.1 \
+    torchvision==0.22.1 \
+    torchaudio==2.7.1 \
+    --index-url https://download.pytorch.org/whl/cu128
+
+# Install Coqui TTS from maintained fork (Idiap)
+# This fork supports newer PyTorch/Transformers and Python 3.11+
+RUN pip install --no-cache-dir \
+    git+https://github.com/idiap/coqui-ai-TTS.git \
+    flask==3.0.0 \
+    requests==2.31.0 \
+    numpy==1.26.0
+
+# Accept Coqui TOS (required for XTTS)
+ENV COQUI_TOS_AGREED=1
+
+# Set environment variables for CUDA and RTX 5080
+ENV NVIDIA_VISIBLE_DEVICES=all
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+COPY server_coqui.py .
+
+EXPOSE 5503
+
+CMD ["python", "server_coqui.py"]

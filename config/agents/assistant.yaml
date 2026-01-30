@@ -1,0 +1,21 @@
+agent:
+  name: "assistant"
+  display_name: "Assistant"
+  description: "Helpful general-purpose assistant"
+  
+  llm:
+    model: "llama3.2:3b-instruct"
+    temperature: 0.7
+    max_tokens: 500
+    top_p: 0.9
+  
+  system_prompt_file: "assistant_system.txt"
+  
+  tools: []  # No tools in Phase 1
+  
+  memory_access:
+    - "tier1_working"
+  
+  settings:
+    helpful_mode: true
+    concise_responses: false

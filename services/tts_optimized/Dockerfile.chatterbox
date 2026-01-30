@@ -1,0 +1,37 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+# git is required for cloning the repo
+# build-essential for compiling extensions
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    git \
+    wget \
+    cmake \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install PyTorch 2.7.1 with CUDA 12.8 support (for RTX 5080)
+RUN pip install --no-cache-dir torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1 --index-url https://download.pytorch.org/whl/cu128
+
+# Install dependencies for Chatterbox
+RUN pip install --no-cache-dir \
+    flask \
+    requests \
+    numpy \
+    scipy \
+    tqdm
+
+# Clone and install Chatterbox from source
+# Using the main repo as Turbo is likely a model option within it
+RUN git clone https://github.com/resemble-ai/chatterbox.git /app/chatterbox
+WORKDIR /app/chatterbox
+RUN pip install -e .
+
+WORKDIR /app
+COPY server_chatterbox.py .
+
+EXPOSE 5502
+
+CMD ["python", "server_chatterbox.py"]
